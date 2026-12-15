@@ -1,0 +1,73 @@
+name: ${COMPOSE_PROJECT_NAME:-futura-people}
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_IMAGE_TAG:-18.7-alpine3.24}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB no arquivo .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Gere POSTGRES_PASSWORD no arquivo .env}
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  n8n:
+    image: n8nio/n8n:${N8N_IMAGE_TAG:-3.7.0}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:?Defina POSTGRES_DB no arquivo .env}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Gere POSTGRES_PASSWORD no arquivo .env}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Gere N8N_ENCRYPTION_KEY no arquivo .env}
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?Gere N8N_RUNNERS_AUTH_TOKEN no arquivo .env}
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:-5678}/
+      N8N_SECURE_COOKIE: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-America/Sao_Paulo}
+      TZ: ${GENERIC_TIMEZONE:-America/Sao_Paulo}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - app_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  task-runners:
+    image: n8nio/runners:${N8N_IMAGE_TAG:-3.7.0}
+    restart: unless-stopped
+    environment:
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?Gere N8N_RUNNERS_AUTH_TOKEN no arquivo .env}
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
+      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: 15
+    networks:
+      - app_network
+    depends_on:
+      - n8n
+
+volumes:
+  postgres_data:
+  n8n_data:
+
+networks:
+  app_network:
+    driver: bridge
