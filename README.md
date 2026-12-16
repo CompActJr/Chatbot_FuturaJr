@@ -1,19 +1,26 @@
-# Chatbot Futura People — ambiente local
+# Chatbot Futura People — n8n local
 
-Este projeto sobe n8n, PostgreSQL e o executor externo do n8n com Docker Compose. Cada pessoa pode executar a própria instalação no computador. Essas instalações são independentes: o banco, os workflows, as credenciais e o histórico de execução não se sincronizam sozinhos.
+Este repositório instala o n8n em uma máquina local usando Docker Compose. O n8n, o PostgreSQL e o executor externo são executados em containers; não é necessário instalar n8n, Node.js ou PostgreSQL diretamente no computador. Na primeira inicialização, o Docker baixa as imagens configuradas no projeto.
 
-## O que você precisa
+Cada integrante executa sua própria instância. O GitHub compartilha os arquivos versionados dos workflows, mas não sincroniza bancos de dados, credenciais, execuções ou alterações feitas diretamente no editor.
 
-- Docker Desktop com containers Linux no Windows/macOS, ou Docker Engine e Docker Compose no Linux.
-- Git para acompanhar atualizações do repositório. Se ainda não estiver instalado, use o [instalador oficial do Git](https://git-scm.com/downloads). Também é possível baixar o ZIP, mas Git é necessário para participar do fluxo de colaboração descrito abaixo.
-- PowerShell 5.1 no Windows ou PowerShell 7 (`pwsh`) no macOS/Linux para gerar os segredos locais.
-- Acesso ao repositório GitHub deste projeto.
+## Requisitos
 
-## 1. Instale o Docker
+- Windows compatível com Docker Desktop e WSL 2, macOS compatível com Docker Desktop, ou uma distribuição Linux compatível com Docker Engine.
+- Git para clonar o projeto e acompanhar atualizações.
+- PowerShell 5.1 no Windows. No macOS/Linux, PowerShell 7 (`pwsh`) para executar o gerador de segredos incluído.
+- Conexão à internet durante a primeira inicialização para baixar as imagens Docker.
+- Espaço em disco para as imagens e dados do n8n/PostgreSQL.
+
+Consulte os requisitos completos e atualizados do [Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/) e do [Docker Desktop para Mac](https://docs.docker.com/desktop/setup/install/mac-install/). Para Linux, confira as instruções da sua distribuição para [Docker Engine](https://docs.docker.com/engine/install/) e [Docker Compose](https://docs.docker.com/compose/install/).
+
+O Docker Desktop pode ter requisitos de licença para uso comercial em organizações maiores. Consulte os [termos do Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/#docker-desktop-terms) e valide com a organização antes da instalação.
+
+## 1. Instale os programas necessários
 
 ### Windows
 
-1. Confira os requisitos atuais na [documentação de instalação do Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/). O backend recomendado para a maioria dos computadores é WSL 2; virtualização precisa estar habilitada.
+1. Confira os requisitos do Windows e habilite virtualização no BIOS/UEFI, se necessário.
 2. Se o WSL 2 ainda não estiver instalado, abra o PowerShell como administrador e execute:
 
    ```powershell
@@ -21,126 +28,214 @@ Este projeto sobe n8n, PostgreSQL e o executor externo do n8n com Docker Compose
    wsl --update
    ```
 
-   Reinicie o Windows se for solicitado.
-3. Baixe e instale o Docker Desktop pelo [site oficial do Docker](https://docs.docker.com/desktop/setup/install/windows-install/). Selecione o backend WSL 2 quando o instalador oferecer essa opção.
-4. Abra o Docker Desktop pelo menu Iniciar e aguarde até o Engine estar pronto. Use o modo **Linux containers**.
+   Reinicie o computador quando o Windows solicitar. Consulte a [documentação do WSL](https://learn.microsoft.com/windows/wsl/install) se algum comando falhar.
+3. Baixe e instale o [Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/). Use o backend WSL 2 e containers Linux.
+4. Abra o Docker Desktop e aguarde até ele indicar que o Engine está em execução.
+5. Instale o [Git para Windows](https://git-scm.com/download/win), caso ainda não esteja instalado. O PowerShell 5.1 já acompanha versões compatíveis do Windows.
 
 ### macOS
 
-Instale a versão adequada ao processador do computador seguindo o [guia oficial do Docker Desktop para Mac](https://docs.docker.com/desktop/setup/install/mac-install/) e abra o Docker Desktop.
+1. Instale o [Docker Desktop para Mac](https://docs.docker.com/desktop/setup/install/mac-install/) adequado ao processador Apple silicon ou Intel. Abra o aplicativo e aceite os termos para iniciar o Engine.
+2. Instale o [Git](https://git-scm.com/download/mac), se ainda não estiver disponível.
+3. Instale o [PowerShell 7 para macOS](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos) e abra `pwsh` no Terminal.
 
 ### Linux
 
-Instale o [Docker Engine](https://docs.docker.com/engine/install/) e o [plugin Docker Compose](https://docs.docker.com/compose/install/), seguindo as instruções da distribuição usada.
+1. Siga a instalação oficial do [Docker Engine para sua distribuição](https://docs.docker.com/engine/install/).
+2. Instale o [plugin Docker Compose](https://docs.docker.com/compose/install/linux/).
+3. Siga as etapas pós-instalação da sua distribuição para iniciar o serviço Docker e executar comandos sem `sudo`, se essa for a configuração adotada.
+4. Instale Git pelo gerenciador de pacotes da distribuição, se necessário.
+5. Instale o [PowerShell 7 para sua distribuição](https://learn.microsoft.com/powershell/scripting/install/install-powershell) e use o terminal `pwsh`.
 
 ## 2. Baixe o projeto
 
-Com Git instalado, abra um terminal e substitua a URL abaixo pelo endereço deste repositório:
+Enquanto a infraestrutura estiver nesta branch, clone-a assim:
 
 ```powershell
-git clone https://github.com/ORG/REPOSITORIO.git
-Set-Location .\REPOSITORIO
+git clone --branch feat/infra-n8n-local --single-branch https://github.com/CompActJr/Chatbot_FuturaJr.git
+Set-Location .\Chatbot_FuturaJr
 ```
 
-No Windows, também é possível baixar o ZIP pela página do repositório no GitHub, extraí-lo e abrir o PowerShell na pasta extraída. Para receber atualizações e participar da sincronização de workflows, será necessário instalar Git e clonar o repositório. O repositório ainda precisa ser publicado e o endereço `ORG/REPOSITORIO` acima deve ser substituído pelo endereço real antes de esta instrução ser repassada.
-
-## 3. Confira o Docker
-
-No terminal aberto na pasta do projeto, execute:
+Depois que a branch for integrada à `main`, basta clonar o repositório normalmente:
 
 ```powershell
-docker info
+git clone https://github.com/CompActJr/Chatbot_FuturaJr.git
+Set-Location .\Chatbot_FuturaJr
+```
+
+Os mesmos comandos funcionam em PowerShell no Windows, macOS e Linux. Se você baixar um ZIP pelo GitHub, extraia-o e abra um terminal na pasta `Chatbot_FuturaJr`; Git será necessário para receber atualizações e participar da revisão dos workflows.
+
+## 3. Confirme o Docker e o Git
+
+No terminal aberto na raiz do projeto, execute:
+
+```powershell
+git --version
+docker version
 docker compose version
 ```
 
-`docker info` precisa mostrar as seções **Client** e **Server**. Se a seção Server indicar erro de conexão, abra o Docker Desktop e aguarde o Engine iniciar antes de continuar.
+`docker version` precisa mostrar as informações do Client e do Server. Se mostrar erro de conexão com o servidor, inicie o Docker Desktop ou o serviço Docker da distribuição Linux e tente novamente.
 
-## 4. Prepare sua instalação local
+## 4. Gere a configuração e os segredos locais
+
+Execute este passo somente na primeira instalação desta cópia do projeto.
 
 No Windows PowerShell 5.1:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-env.ps1
-docker compose config -q
-docker compose up -d
-docker compose ps
 ```
 
 No macOS/Linux com PowerShell 7:
 
 ```powershell
 pwsh -NoProfile -File ./scripts/setup-env.ps1
+```
+
+O script cria `.env` a partir de `.env.example` e gera valores aleatórios para a senha do banco, a chave de criptografia do n8n e a autenticação do task runner. Ele não substitui um `.env` existente. Cada integrante deve manter o próprio `.env`; não copie o arquivo de outra pessoa, não o envie ao GitHub e não compartilhe a chave de criptografia. O `.gitignore` exclui `.env` do versionamento.
+
+Se `.env` já existir, preserve-o e não execute novamente o gerador. A chave de criptografia deve continuar igual para que o n8n consiga ler as credenciais já salvas.
+
+## 5. Baixe as imagens e inicie o n8n
+
+Na raiz do projeto, execute:
+
+```powershell
+docker compose pull
 docker compose config -q
 docker compose up -d
 docker compose ps
 ```
 
-O script cria `.env` a partir de `.env.example` e gera segredos novos para essa instalação. Ele não substitui um `.env` que já exista. Cada integrante deve gerar o próprio arquivo; não copie o `.env` de outra pessoa e não o envie ao GitHub. O `.gitignore` exclui esse arquivo do versionamento.
+`docker compose pull` baixa as imagens de n8n, PostgreSQL e task runner configuradas pelo projeto. O n8n não é instalado como programa no Windows/macOS/Linux: ele é iniciado dentro do container Docker. As versões das imagens são fixadas no arquivo `.env.example`; atualizações são feitas deliberadamente pelo projeto.
 
-Execute o script apenas na primeira preparação. Se `.env` já existir, mantenha-o e rode apenas os comandos `docker compose` seguintes.
+A primeira inicialização pode levar alguns minutos. Aguarde até `postgres` aparecer como `healthy` e os serviços `n8n` e `task-runners` aparecerem como `running`.
 
-Quando os três containers estiverem ativos e o serviço `postgres` aparecer como `healthy`, confira a prontidão do n8n:
+## 6. Verifique e abra o n8n
+
+No Windows PowerShell:
 
 ```powershell
 Invoke-RestMethod -Uri 'http://localhost:5678/healthz/readiness'
 ```
 
-A resposta esperada é `status: ok`. Depois, abra [http://localhost:5678](http://localhost:5678) no navegador e crie a conta proprietária local. Não há usuário nem senha padrão.
+No macOS/Linux:
 
-O n8n pode oferecer uma chave gratuita opcional para recursos extras da edição Community. Isso é separado da conta de acesso e não é necessário para iniciar a instalação.
+```powershell
+curl --fail --silent http://localhost:5678/healthz/readiness
+```
 
-## O que está rodando
+A resposta esperada contém `status: ok`. Em seguida, abra [http://localhost:5678](http://localhost:5678) no navegador e crie a conta proprietária desta instalação. Não existe usuário nem senha padrão. Essa conta é local ao n8n instalado no computador; ela não é a conta do GitHub nem uma conta central da equipe.
 
-- **n8n:** interface em `http://localhost:5678`, publicada apenas no próprio computador.
-- **PostgreSQL:** banco `n8n`, acessível pela rede privada do Compose. A porta do banco não é publicada no computador.
-- **Task runner:** executor externo, na mesma versão do n8n; não publica portas no computador.
-- **Persistência:** os volumes `futura-people_postgres_data` e `futura-people_n8n_data` mantêm os dados ao parar ou recriar containers.
+O n8n pode oferecer um cadastro gratuito opcional para habilitar recursos extras da edição Community. Isso não é necessário para iniciar a instalação e é separado da conta proprietária do n8n.
 
-O banco `n8n` é exclusivo do n8n. Quando o backend da aplicação for adicionado, ele deverá usar um banco e uma função PostgreSQL próprios.
+## O que é instalado
 
-## Como a equipe sincroniza os workflows
+- **n8n:** editor local em `http://localhost:5678`, publicado apenas em `localhost` neste computador.
+- **PostgreSQL:** banco `n8n` acessível somente pela rede privada do Compose. A porta do banco não é publicada no computador.
+- **Task runner externo:** executor na mesma versão do n8n, usado pelo nó Code. Ele não publica portas no computador. Consulte a [documentação oficial dos task runners](https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-task-runners/) para detalhes da arquitetura.
+- **Volumes Docker:** guardam os dados do n8n e do PostgreSQL entre reinicializações e recriações comuns dos containers.
 
-### O que acontece nesta configuração
+O banco `n8n` é exclusivo desta ferramenta. Se um backend da aplicação for adicionado, deverá usar banco e usuário próprios.
 
-Cada computador tem seu próprio n8n e seu próprio banco. O GitHub não sincroniza automaticamente o conteúdo desses bancos. Um workflow criado no computador de uma pessoa não aparece no n8n das outras até ser exportado e compartilhado.
+## Comandos para usar no dia a dia
 
-A edição Community não inclui a integração de versionamento Git do n8n nem os recursos de compartilhamento de workflows e credenciais entre usuários descritos na documentação de edições. [Compare as edições do n8n](https://docs.n8n.io/deploy/host-n8n/community-edition-features/)
+Execute os comandos na raiz do projeto.
 
-### Processo gratuito usando GitHub
-
-O diretório [`n8n/workflows`](./n8n/workflows/README.md) é o local combinado para guardar os arquivos JSON dos workflows aprovados:
-
-1. Uma pessoa baixa o workflow como JSON pelo menu **Workflow → Export JSON** no editor do n8n. Consulte também a [documentação de exportação e importação](https://docs.n8n.io/build/manage-workflows/export-and-import/).
-2. Ela coloca ou atualiza o JSON correspondente em `n8n/workflows/`, sem incluir tokens, senhas ou outros segredos.
-3. Ela envia a alteração em uma branch e abre um pull request. A equipe revisa e aprova o arquivo no GitHub.
-4. Depois da aprovação, cada integrante atualiza o clone com `git pull` e importa o JSON pelo menu **Workflow → Import JSON** na própria instalação.
-5. Cada integrante configura suas credenciais dentro do próprio n8n. As credenciais e os dados de execução não são transportados junto com o workflow.
-
-Esse fluxo sincroniza **definições versionadas de workflows**, com revisão da equipe; ele não sincroniza em tempo real as instalações. Evitem editar o mesmo workflow em paralelo, confiram o resultado da importação e mantenham workflows de teste sem publicação/ativação até validar as credenciais e os efeitos externos.
-
-O README público do projeto Doutora Luciana descreve uma abordagem semelhante: guardar exportações dos workflows no repositório e importá-las localmente como cópias inativas e sem credenciais. Foi consultado apenas como referência de processo; nenhum arquivo daquele projeto é usado aqui.
-
-### Se precisarem de um n8n compartilhado
-
-Para vários integrantes usarem a mesma instância, será necessário hospedar uma instância central com URL estável e HTTPS e decidir como controlar usuários e credenciais. O Compose deste repositório é local e não deve ser exposto diretamente à internet. Serviços externos, como WhatsApp, também não conseguem chamar um webhook publicado apenas em `localhost`. O versionamento Git integrado e o compartilhamento de workflows/credenciais do n8n têm requisitos de edição/licença próprios, detalhados na [documentação oficial](https://docs.n8n.io/deploy/host-n8n/community-edition-features/).
-
-## Comandos para o dia a dia
+Ver serviços e estado:
 
 ```powershell
 docker compose ps
+```
+
+Acompanhar os logs:
+
+```powershell
 docker compose logs -f n8n task-runners
+docker compose logs -f postgres
+```
+
+Reiniciar os serviços:
+
+```powershell
+docker compose restart
+```
+
+Parar e retomar sem apagar dados:
+
+```powershell
 docker compose stop
 docker compose start
+```
+
+Parar e remover containers e rede, preservando os dados:
+
+```powershell
 docker compose down
 ```
 
-`docker compose down` remove containers e rede, preservando os volumes. **Não use `docker compose down -v`** para uma parada comum: `-v` apaga os dados locais do n8n e do PostgreSQL.
+Para iniciar novamente depois de `down`:
 
-Se a porta 5678 já estiver ocupada, altere `N8N_PORT` no `.env` local, por exemplo para `5679`, e execute `docker compose up -d` novamente. O acesso será por `http://localhost:5679`.
+```powershell
+docker compose up -d
+```
+
+**Não use `docker compose down -v` como reinicialização comum.** A opção `-v` apaga os volumes com os workflows, credenciais, histórico e dados do banco. Use-a apenas quando quiser realmente apagar a instalação e começar do zero.
+
+## Alterar a porta local
+
+A porta padrão é `5678`. Se ela já estiver ocupada, abra `.env` e altere `N8N_PORT`, por exemplo:
+
+```dotenv
+N8N_PORT=5679
+```
+
+Depois execute `docker compose up -d` novamente e abra `http://localhost:5679`. A porta interna do n8n continua sendo `5678`; `N8N_PORT` altera somente a porta publicada no computador.
+
+Se executar duas cópias do projeto no mesmo computador, cada cópia precisa de um `COMPOSE_PROJECT_NAME` e um `N8N_PORT` diferentes no respectivo `.env`. Isso mantém os containers, redes, volumes e portas separados.
+
+## Atualizar o projeto
+
+Para receber atualizações já integradas à branch que você clonou:
+
+```powershell
+git pull
+docker compose pull
+docker compose up -d
+```
+
+O projeto usa versões explícitas de imagem. `docker compose pull` baixa a versão configurada nos arquivos atuais; para trocar a versão, a alteração precisa ser aprovada no repositório. Atualize com cuidado e mantenha o `.env` e os volumes locais.
+
+## Como os workflows são compartilhados
+
+Cada instalação tem seu próprio banco. Um workflow criado em um computador não aparece automaticamente nos outros. A edição Community não inclui a integração de versionamento Git nem os recursos de compartilhamento de workflows e credenciais entre usuários descritos na [comparação oficial de edições do n8n](https://docs.n8n.io/deploy/host-n8n/community-edition-features/).
+
+O diretório [`n8n/workflows`](./n8n/workflows/README.md) guarda os arquivos JSON aprovados pela equipe. O processo combinado é:
+
+1. Criar e testar o workflow em uma instalação local do n8n.
+2. Exportar o workflow como JSON pelo menu **Workflow → Export JSON**.
+3. Salvar ou atualizar o JSON em `n8n/workflows/` e revisar o diff para retirar tokens, senhas e dados de teste.
+4. Enviar a alteração em uma branch para revisão da equipe.
+5. Após aprovação, os integrantes atualizam o clone com `git pull` e importam o arquivo usando **Workflow → Import JSON**.
+6. Cada pessoa configura suas próprias credenciais no seu n8n. O JSON não compartilha credenciais nem histórico de execução.
+
+Evitem editar o mesmo workflow em paralelo. Depois da importação, revisem os nós e mantenham o workflow desativado até validar credenciais, testes e efeitos externos. Consulte a [documentação oficial de exportação e importação](https://docs.n8n.io/build/manage-workflows/export-and-import/).
+
+O repositório da Doutora Luciana foi consultado somente como referência de processo. Nenhum arquivo ou workflow daquele projeto é usado aqui.
+
+## Limites desta instalação
+
+Esta configuração é local e não é uma instância compartilhada. O acesso `localhost` funciona apenas no próprio computador. Não exponha diretamente esta configuração à internet. Webhooks em `localhost` também não são acessíveis por serviços externos, como WhatsApp.
+
+Se a equipe precisar usar uma mesma instância ou receber chamadas externas, será necessário planejar uma instalação central com domínio, HTTPS, acesso controlado, backups e operação contínua. As instruções de hospedagem e segurança do [n8n com Docker](https://docs.n8n.io/deploy/host-n8n/install-options/install-using-docker-compose/) explicam os requisitos de self-hosting.
 
 ## Problemas comuns
 
-- **O Docker não conecta ao Engine:** abra o Docker Desktop, aguarde a inicialização e repita `docker info`.
-- **A porta 5678 está ocupada:** use outra porta em `N8N_PORT` no `.env` local.
-- **Rede antiga não encontrada após atualizar o Compose:** execute `docker compose down` sem `-v` e depois `docker compose up -d`. Isso recria containers e rede, mantendo os volumes.
-- **Duas cópias no mesmo computador:** o nome padrão do projeto é `futura-people`. Para manter cópias independentes no mesmo computador, defina um `COMPOSE_PROJECT_NAME` diferente em cada `.env` e também escolha portas `N8N_PORT` diferentes.
+- **Docker não conecta ao Engine:** abra o Docker Desktop e espere o status de execução; no Linux, confirme se o serviço Docker está iniciado.
+- **`docker compose` não é reconhecido:** atualize o Docker Desktop ou instale o plugin Docker Compose seguindo a documentação oficial da distribuição Linux.
+- **A porta 5678 está ocupada:** altere `N8N_PORT` no `.env` e use a nova porta no navegador.
+- **PostgreSQL não fica `healthy`:** veja os detalhes com `docker compose logs postgres`.
+- **n8n reinicia ou a tela não abre:** verifique `docker compose ps` e consulte `docker compose logs n8n task-runners`.
+- **Uma atualização deixa de encontrar a rede antiga:** execute `docker compose down` sem `-v` e depois `docker compose up -d`. Os volumes são preservados.
+- **O gerador informa que `.env` já existe:** isso é esperado para uma instalação já preparada. Mantenha o arquivo e inicie com `docker compose up -d`.
