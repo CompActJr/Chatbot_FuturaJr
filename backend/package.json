@@ -1,0 +1,18 @@
+{
+  "name": "futura-people-whatsapp-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend inicial para integração do Chatbot Futura People com WhatsApp Cloud API.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "fastify": "^5.2.0"
+  }
+}
