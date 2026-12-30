@@ -1,12 +1,24 @@
+export interface AppConfig {
+  nodeEnv: string;
+  host: string;
+  port: number;
+  metaVerifyToken: string;
+  metaAppSecret: string;
+  metaAccessToken: string;
+  metaPhoneNumberId: string;
+  metaApiVersion: string;
+  internalApiToken: string;
+}
+
 const requiredInProduction = [
   "META_VERIFY_TOKEN",
   "META_APP_SECRET",
   "META_ACCESS_TOKEN",
   "META_PHONE_NUMBER_ID",
   "INTERNAL_API_TOKEN",
-];
+] as const;
 
-export function loadConfig(env = process.env) {
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const missing = requiredInProduction.filter((name) => env.NODE_ENV === "production" && !env[name]);
   if (missing.length > 0) {
     throw new Error(`Configurações obrigatórias ausentes para produção: ${missing.join(", ")}`);

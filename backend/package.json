@@ -5,14 +5,21 @@
   "type": "module",
   "description": "Backend inicial para integração do Chatbot Futura People com WhatsApp Cloud API.",
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/server.js",
-    "dev": "node --watch --env-file-if-exists=.env src/server.js",
-    "test": "node --test"
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "dev": "node --env-file-if-exists=.env --import=tsx --watch src/server.ts",
+    "test": "tsx --test test/meta.test.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "engines": {
     "node": ">=20.12"
   },
   "dependencies": {
     "fastify": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
   }
 }

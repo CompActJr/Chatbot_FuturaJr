@@ -1,7 +1,8 @@
 .env
 .env.*
 !.env.example
-
+node_modules/
+backend/dist/
 *.dump
 backups/
 docs/

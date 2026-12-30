@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { loadConfig } from "../src/config.js";
 import { getIncomingMessages, getMessageStatuses, sendTextMessage, verifyMetaSignature } from "../src/modules/integration/meta-cloud-api.service.js";
-import { buildApp } from "../src/app.js";
+import { buildApp, serializeRequestForLog } from "../src/app.js";
 
 const appConfig = {
   nodeEnv: "test",
@@ -34,6 +34,19 @@ test("carrega valores locais padrão e valida porta e versão da API", () => {
   assert.equal(config.metaApiVersion, "v27.0");
   assert.throws(() => loadConfig({ PORT: "70000" }), /PORT/);
   assert.throws(() => loadConfig({ META_API_VERSION: "latest" }), /META_API_VERSION/);
+});
+
+test("remove query strings dos registros de requisição para não expor o token do webhook", () => {
+  const serialized = serializeRequestForLog({
+    method: "GET",
+    url: "/webhooks/whatsapp?hub.verify_token=segredo&hub.challenge=123",
+    hostname: "localhost:4000",
+    ip: "127.0.0.1",
+    socket: { remotePort: 12345 },
+  });
+
+  assert.equal(serialized.url, "/webhooks/whatsapp");
+  assert.equal(JSON.stringify(serialized).includes("segredo"), false);
 });
 
 test("exige segredos e credenciais do WhatsApp em produção", () => {
